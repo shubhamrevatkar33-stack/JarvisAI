@@ -828,17 +828,7 @@ class MainActivity : ComponentActivity() {
                     onOpenPro = { showPro.value = true }
                 )
             }
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 56.dp, end = 12.dp)
-                        .background(Color(0xDD041428), RoundedCornerShape(14.dp))
-                        .border(1.dp, Color(0xFF00E5FF), RoundedCornerShape(14.dp))
-                        .clickable { useClassicHud.value = false }
-                        .padding(horizontal = 10.dp, vertical = 5.dp)
-                ) {
-                    Text("🌌 Galaxy", color = Color(0xFF00E5FF), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                }
+                // V27.4 Removed overlapping Galaxy pill from Command Deck
             }
             if (false) Column(
                 modifier = Modifier

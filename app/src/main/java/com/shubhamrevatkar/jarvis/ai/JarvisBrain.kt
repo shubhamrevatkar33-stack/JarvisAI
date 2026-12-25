@@ -125,7 +125,8 @@ class JarvisBrain(private val context: Context) {
         // Google Maps Live Location
         if (listOf("live location", "meri location", "my location", "main kahan", "मैं कहाँ", "मेरी लोकेशन").any { lower.contains(it) }) {
             val isLLoc = JarvisPrefs.isLisa(context)
-            return JarvisAction.LiveLocation(if (isLLoc) "Live location check kar rahi hoon." else "Live location check kar raha hoon.")
+            val liveSummary = com.shubhamrevatkar.jarvis.core.JarvisLocationHelper.getLiveAddressSummary(context)
+            return JarvisAction.ChatReply(liveSummary)
         }
 
         // Google Maps Route Navigation
@@ -529,11 +530,13 @@ class JarvisBrain(private val context: Context) {
                 .replace(Regex("""(?i)(whatsapp|wa|instagram|insta|par|pe|open|kholo|khol|karke|kar ke|karo|aur|and|mere|dost|ko|को|पर|पे|खोलकर|खोल के|खोल|ओपन|करके|करो|और|व्हाट्सएप|वाट्सएप|इंस्टाग्राम|इंस्टा)"""), " ")
                 .split(" ").filter { it.isNotBlank() }.joinToString(" ").trim()
 
-            // Preserve message text accurately even if it contains "call kare" or "baat kare"!
-            var msg = afterKo
-                .replace(Regex("""(?i)^(message|msg|मैसेज)\s*(bhejo|send|karo|daalo|dalo|likho|भेजो|करो|डालो|लिखो)?\s*(ki|ke|that|कि)?\s*"""), "")
-                .replace(Regex("""(?i)(whatsapp|par|pe|message|msg|bhejo|send|karo|daalo|dalo|मैसेज|भेजो|डालो)\s*$"""), "")
-                .trim()
+            // V27.4 Bulletproof message extraction — strips ALL command words so ONLY pure message text is typed!
+            var msg = com.shubhamrevatkar.jarvis.core.JarvisFastRouter.extractCleanMessageBody(afterKo, recipient)
+                .ifBlank {
+                    afterKo
+                        .replace(Regex("""(?i)(whatsapp|wa|par|pe|mein|me|message|msg|sms|text|bhejo|bhej\s*do|send|karo|daalo|dalo|likho|bol\s*do|bolo|ki|that|व्हाट्सएप|वाट्सएप|मैसेज|मेसेज|भेजो|करो|डालो|लिखो|कि)"""), " ")
+                        .split(" ").filter { it.isNotBlank() }.joinToString(" ").trim()
+                }
             if (msg.isBlank()) msg = "Hi"
 
             if (recipient.isNotBlank()) {

@@ -45,6 +45,7 @@ object JarvisPhotoStudio {
 
     private val imageModels = listOf(
         "gemini-2.5-flash-image",
+        "gemini-2.0-flash-preview-image-generation",
         "gemini-2.0-flash-exp-image-generation",
         "imagen-3.0-generate-002"
     )
@@ -192,6 +193,20 @@ object JarvisPhotoStudio {
                 Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
             }
         } catch (_: Throwable) { null }
+    }
+
+    fun shareUriOnWhatsApp(ctx: Context, uri: Uri, caption: String = ""): Boolean {
+        return try {
+            val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                type = "image/png"
+                putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                if (caption.isNotBlank()) putExtra(android.content.Intent.EXTRA_TEXT, caption)
+                setPackage("com.whatsapp")
+                addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            ctx.startActivity(intent)
+            true
+        } catch (_: Throwable) { false }
     }
 
     private fun saveToGallery(ctx: Context, bitmap: Bitmap): Uri? {

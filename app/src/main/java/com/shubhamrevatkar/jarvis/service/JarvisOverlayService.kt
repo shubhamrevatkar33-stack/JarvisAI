@@ -339,21 +339,22 @@ class JarvisOverlayService : Service() {
                             // - Sharp transient impulse: high peak relative to rolling noise floor
                             // - High crest factor (>= 4.0) rejects normal speech, TV, fan, and sustained bumps!
                             // - Requires a QUIET decay frame between Clap 1 and Clap 2!
-                            if (lastClapMs > 0L && now - lastClapMs > 680L) {
+                            if (lastClapMs > 0L && now - lastClapMs > 850L) {
                                 lastClapMs = 0L
                                 clapGapQuietFrames = 0
                             }
-                            if (lastClapMs > 0L && rms < max(0.035, noiseFloor * 2.0)) {
+                            if (lastClapMs > 0L && rms < max(0.055, noiseFloor * 2.6)) {
                                 clapGapQuietFrames++
                             }
 
-                            val clapCooldownOk = (now - lastClapTriggerMs) > 3500L
-                            val isSharpClap = peak >= max(0.62, noiseFloor * 8.0) &&
-                                crestFactor >= 5.2 &&
-                                rms >= 0.055 && rms <= 0.32
+                            val clapCooldownOk = (now - lastClapTriggerMs) > 2200L
+                            // V27.4 Tuned Double-Clap DSP sweet-spot for real Android phone mics
+                            val isSharpClap = peak >= max(0.38, noiseFloor * 4.5) &&
+                                crestFactor >= 3.2 &&
+                                rms >= 0.035 && rms <= 0.48
                             if (JarvisSecurityGuardian.isClapWakeOn(this) && clapCooldownOk && !isSpeaking && isSharpClap) {
                                 val delta = now - lastClapMs
-                                if (lastClapMs > 0L && clapGapQuietFrames >= 2 && delta in 200L..680L) {
+                                if (lastClapMs > 0L && clapGapQuietFrames >= 1 && delta in 140L..850L) {
                                     lastClapMs = 0L
                                     clapGapQuietFrames = 0
                                     lastClapTriggerMs = now
@@ -633,9 +634,10 @@ class JarvisOverlayService : Service() {
 
                     val lower = spoken.lowercase()
                     if (!activeCommandWindow) {
+                        // V27.4 STRICT WAKE-UP ONLY: ignores ALL noise & speech unless user explicitly says Wake Up Jarvis / Wake Up Lisa!
                         val wakePhrases = listOf(
-                            "hey jarvis", "ok jarvis", "jarvis", "जार्विस", "हे जार्विस",
-                            "hey lisa", "ok lisa", "lisa", "लीसा", "हे लीसा"
+                            "wake up jarvis", "wakeup jarvis", "wake jarvis", "wek up jarvis", "वेक अप जार्विस", "वेकअप जार्विस",
+                            "wake up lisa", "wakeup lisa", "wake lisa", "wek up lisa", "वेक अप लिसा", "वेकअप लिसा", "वेक अप लीसा", "वेकअप लीसा"
                         )
                         if (wakePhrases.none { lower.contains(it) }) {
                             setEdgeGlowVisible(false)
@@ -696,9 +698,10 @@ class JarvisOverlayService : Service() {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "en-IN")
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, if (silentBg) 1800L else 1500L)
-            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, if (silentBg) 1300L else 1100L)
-            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 800L)
+            // V27.4 Listen to FULL command without cutting off mid-sentence
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2600L)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2100L)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 1800L)
         }
         try {
             ensureRecognizer().startListening(intent)

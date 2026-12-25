@@ -52,14 +52,20 @@ object JarvisFastRouter {
             body = body.replace(Regex("^\\S+\\s+(ko|को)\\s+", RegexOption.IGNORE_CASE), "").trim()
         }
         val cmdPatterns = listOf(
-            "(whatsapp|whats\\s*app|व्हाट्सएप|वाट्सएप)\\s*(par|pe|पर|पे|mein|me|में)?",
-            "(message|msg|text|sms|मैसेज|मेसेज|संदेश)\\s*(dalo|bhejo|bhej\\s*do|send\\s*karo|send|karo|likho|डालो|भेजो|भेज\\s*दो|करो|लिखो)?",
-            "(bhej\\s*do|bhejo|bhejna|dalo|likho|send\\s*karo|send|karo|kar\\s*do|भेज\\s*दो|भेजो|डालो|लिखो|करो|कर\\s*दो)"
+            "(wake\\s*up\\s+)?(jarvis|lisa|जार्विस|लीसा|लिसा)",
+            "(on\\s+)?(whatsapp|whats\\s*app|wa|व्हाट्सएप|वाट्सएप)\\s*(par|pe|पर|पे|mein|me|में|pe)?",
+            "(message|msg|text|sms|मैसेज|मेसेज|संदेश)\\s*(dalo|bhejo|bhej\\s*do|send\\s*karo|send|karo|likho|daalo|डालो|भेजो|भेज\\s*दो|करो|लिखो)?",
+            "(bhej\\s*do|bhejo|bhej|bhejna|daalo|dalo|likho|likh\\s*do|bolo|bol\\s*do|send\\s*karo|send|karo|kar\\s*do|भेज\\s*दो|भेजो|भेज|डालो|लिखो|बोलो|करो|कर\\s*दो)",
+            "(par|pe|mein|me|to|ko|पर|पे|में|को)"
         )
-        for (pass in 0..2) {
+        for (pass in 0..4) {
             for (pat in cmdPatterns) {
                 body = body.replace(Regex("^\\s*$pat\\s*", RegexOption.IGNORE_CASE), "").trim()
                 body = body.replace(Regex("\\s*$pat\\s*$", RegexOption.IGNORE_CASE), "").trim()
+            }
+            if (recipientHint.isNotBlank()) {
+                val recEsc = Regex.escape(recipientHint.trim())
+                body = body.replace(Regex("^\\s*$recEsc\\s*(ko|को|to)?\\s*", RegexOption.IGNORE_CASE), "").trim()
             }
         }
         if (recipientHint.isNotBlank()) {

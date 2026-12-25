@@ -322,18 +322,20 @@ fun JarvisCleanFrontHud(
                     gold = secondary
                 )
             } else {
-                drawLivingJarvisBust(
+                // V27.4.0 APPROVED: Circular Orbital Command Wheel + Quantum Core (Black + Gold + Arc-Cyan)
+                drawQuantumOrbitalWheel(
                     cx = cx,
-                    h = h,
-                    floatY = floatY,
-                    breath = breath,
+                    cy = h * 0.46f + floatY * 0.5f,
+                    baseR = minOf(size.width, h) * 0.36f,
                     rotSlow = rotSlow,
                     phase = phase,
                     pulse = pulse,
                     energy = energy,
                     isSpeaking = isSpeaking,
-                    isBlinking = isBlinking,
-                    accent = accent
+                    isListening = isListening,
+                    gold = Color(0xFFF5D76E),
+                    goldDim = Color(0xFFD4AF37),
+                    cyan = accent
                 )
             }
         }
@@ -758,5 +760,211 @@ private fun DrawScope.drawLivingLisaStraight(
             )
         }
         drawPath(arm, color = accent.copy(alpha = 0.92f), style = Stroke(width = 2.9f * s, cap = StrokeCap.Round))
+    }
+}
+
+
+/**
+ * V27.4.0 QUANTUM ORBITAL COMMAND WHEEL
+ * Pure 60fps Canvas recreation of the approved NOVATRIX Black + Gold + Cyan Orbital HUD.
+ */
+private fun DrawScope.drawQuantumOrbitalWheel(
+    cx: Float,
+    cy: Float,
+    baseR: Float,
+    rotSlow: Float,
+    phase: Float,
+    pulse: Float,
+    energy: Float,
+    isSpeaking: Boolean,
+    isListening: Boolean,
+    gold: Color,
+    goldDim: Color,
+    cyan: Color
+) {
+    val activeBoost = if (isSpeaking) 0.16f + energy * 0.22f else if (isListening) 0.12f else 0f
+    val coreR = baseR * (0.38f + pulse * 0.03f + activeBoost * 0.18f)
+
+    // 1. Soft void-black radial aura behind wheel
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(
+                cyan.copy(alpha = 0.20f + activeBoost * 0.25f),
+                goldDim.copy(alpha = 0.10f),
+                Color.Transparent
+            ),
+            center = Offset(cx, cy),
+            radius = baseR * 1.45f
+        ),
+        radius = baseR * 1.45f,
+        center = Offset(cx, cy)
+    )
+
+    // 2. Outer subtle gold telemetry arcs (top-left RAM / BAT, top-right 5G)
+    val arcR = baseR * 1.18f
+    val arcTopLeft = Offset(cx - arcR, cy - arcR)
+    val arcSize = Size(arcR * 2f, arcR * 2f)
+    drawArc(
+        color = goldDim.copy(alpha = 0.22f),
+        startAngle = 195f,
+        sweepAngle = 55f,
+        useCenter = false,
+        topLeft = arcTopLeft,
+        size = arcSize,
+        style = Stroke(width = 3f, cap = StrokeCap.Round)
+    )
+    drawArc(
+        color = gold.copy(alpha = 0.85f),
+        startAngle = 198f,
+        sweepAngle = 38f + pulse * 6f,
+        useCenter = false,
+        topLeft = arcTopLeft,
+        size = arcSize,
+        style = Stroke(width = 5f, cap = StrokeCap.Round)
+    )
+    drawArc(
+        color = cyan.copy(alpha = 0.22f),
+        startAngle = 290f,
+        sweepAngle = 55f,
+        useCenter = false,
+        topLeft = arcTopLeft,
+        size = arcSize,
+        style = Stroke(width = 3f, cap = StrokeCap.Round)
+    )
+    drawArc(
+        color = cyan.copy(alpha = 0.85f),
+        startAngle = 293f,
+        sweepAngle = 40f + pulse * 5f,
+        useCenter = false,
+        topLeft = arcTopLeft,
+        size = arcSize,
+        style = Stroke(width = 5f, cap = StrokeCap.Round)
+    )
+
+    // 3. Outer dashed compass dial ring (rotates slowly)
+    rotate(degrees = rotSlow * 0.35f, pivot = Offset(cx, cy)) {
+        drawCircle(
+            color = goldDim.copy(alpha = 0.42f),
+            radius = baseR * 1.04f,
+            center = Offset(cx, cy),
+            style = Stroke(
+                width = 1.6f,
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f))
+            )
+        )
+        // Precision tick marks
+        for (i in 0 until 36) {
+            val ang = (i * 10.0) * PI / 180.0
+            val rIn = baseR * if (i % 3 == 0) 0.90f else 0.94f
+            val rOut = baseR * 0.99f
+            drawLine(
+                color = if (i % 3 == 0) gold.copy(alpha = 0.65f) else cyan.copy(alpha = 0.28f),
+                start = Offset(cx + cos(ang).toFloat() * rIn, cy + sin(ang).toFloat() * rIn),
+                end = Offset(cx + cos(ang).toFloat() * rOut, cy + sin(ang).toFloat() * rOut),
+                strokeWidth = if (i % 3 == 0) 2.2f else 1.2f
+            )
+        }
+    }
+
+    // 4. Mid translucent curved frosted-glass orbital arc blades
+    rotate(degrees = -rotSlow * 0.55f, pivot = Offset(cx, cy)) {
+        val midR = baseR * 0.72f
+        val midTL = Offset(cx - midR, cy - midR)
+        val midSz = Size(midR * 2f, midR * 2f)
+        for (seg in 0 until 4) {
+            drawArc(
+                color = cyan.copy(alpha = 0.22f),
+                startAngle = seg * 90f + 12f,
+                sweepAngle = 52f,
+                useCenter = false,
+                topLeft = midTL,
+                size = midSz,
+                style = Stroke(width = 18f, cap = StrokeCap.Butt)
+            )
+            drawArc(
+                color = gold.copy(alpha = 0.72f),
+                startAngle = seg * 90f + 12f,
+                sweepAngle = 52f,
+                useCenter = false,
+                topLeft = midTL,
+                size = midSz,
+                style = Stroke(width = 2.2f, cap = StrokeCap.Round)
+            )
+        }
+    }
+
+    // 5. Six orbiting circular glass nodes (Website, Globe, Route, Trading, SOS, Overlay)
+    val nodeOrbitR = baseR * 0.96f
+    for (i in 0 until 6) {
+        val deg = i * 60.0 - 90.0 + sin(phase * 0.35f) * 2.5
+        val rad = deg * PI / 180.0
+        val nx = cx + cos(rad).toFloat() * nodeOrbitR
+        val ny = cy + sin(rad).toFloat() * nodeOrbitR
+        val nr = baseR * 0.14f
+
+        // Connecting energy tether
+        drawLine(
+            color = if (i % 2 == 0) goldDim.copy(alpha = 0.30f) else cyan.copy(alpha = 0.25f),
+            start = Offset(cx + cos(rad).toFloat() * (coreR * 1.15f), cy + sin(rad).toFloat() * (coreR * 1.15f)),
+            end = Offset(cx + cos(rad).toFloat() * (nodeOrbitR - nr), cy + sin(rad).toFloat() * (nodeOrbitR - nr)),
+            strokeWidth = 1.4f
+        )
+
+        drawCircle(
+            color = Color(0xFF0A121C).copy(alpha = 0.88f),
+            radius = nr,
+            center = Offset(nx, ny)
+        )
+        drawCircle(
+            color = if (i % 2 == 0) gold.copy(alpha = 0.88f) else cyan.copy(alpha = 0.88f),
+            radius = nr,
+            center = Offset(nx, ny),
+            style = Stroke(width = 2.2f)
+        )
+        drawCircle(
+            color = if (i % 2 == 0) cyan.copy(alpha = 0.65f) else gold.copy(alpha = 0.65f),
+            radius = nr * 0.42f,
+            center = Offset(nx, ny)
+        )
+    }
+
+    // 6. Central 3D Quantum Core Sphere (gyroscope gold + electric cyan rings)
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(
+                Color.White.copy(alpha = 0.92f),
+                cyan.copy(alpha = 0.85f),
+                goldDim.copy(alpha = 0.45f),
+                Color(0xFF040910).copy(alpha = 0.95f)
+            ),
+            center = Offset(cx, cy),
+            radius = coreR * 1.2f
+        ),
+        radius = coreR,
+        center = Offset(cx, cy)
+    )
+
+    // Intersecting gyroscopic ellipses
+    for (g in 0 until 3) {
+        rotate(degrees = rotSlow * (if (g % 2 == 0) 1.2f else -1.5f) + g * 60f, pivot = Offset(cx, cy)) {
+            drawOval(
+                color = if (g == 0) gold.copy(alpha = 0.92f) else cyan.copy(alpha = 0.78f),
+                topLeft = Offset(cx - coreR * 1.28f, cy - coreR * 0.44f),
+                size = Size(coreR * 2.56f, coreR * 0.88f),
+                style = Stroke(width = if (isSpeaking) 3.4f else 2.4f)
+            )
+        }
+    }
+
+    // Live audio-reactive pulse rings
+    val waveCount = if (isSpeaking) 3 else 1
+    for (w in 0 until waveCount) {
+        val wr = coreR * (1.28f + w * 0.16f + energy * 0.25f)
+        drawCircle(
+            color = cyan.copy(alpha = ((0.55f - w * 0.16f) * (0.6f + energy)).coerceIn(0f, 0.75f)),
+            radius = wr,
+            center = Offset(cx, cy),
+            style = Stroke(width = 2f)
+        )
     }
 }

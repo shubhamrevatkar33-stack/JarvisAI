@@ -135,10 +135,10 @@ fun JarvisMark85Screen(
     val pulse by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(1500, easing = LinearEasing), RepeatMode.Reverse), label = "pulse")
     val wavePhase by inf.animateFloat(0f, (2 * PI).toFloat(), infiniteRepeatable(tween(900, easing = LinearEasing)), label = "wave")
 
-    val cyan = Color(0xFF00D8FF)
-    val gold = Color(0xFFFFB020)
-    val bgDeep = Color(0xFF020B1C)
-    val cardBg = Color(0xCC04152E)
+    val cyan = Color(0xFF00E5FF)
+    val gold = Color(0xFFF5D76E)
+    val bgDeep = Color(0xFF050508)
+    val cardBg = Color(0xCC0B0D14)
 
     val stageIndex = when {
         isListening -> 0
@@ -297,7 +297,7 @@ fun JarvisMark85Screen(
                         .width(126.dp),
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
-                    Text("MARK 85", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("QUANTUM DECK", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
                     Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(6.dp).clip(CircleShape).background(Color(0xFF00E676).copy(alpha = 0.4f + 0.6f * pulse))); Spacer(Modifier.width(4.dp)); Text("LIVE TELEMETRY", color = cyan, fontSize = 7.sp, fontWeight = FontWeight.Bold) }
                     Spacer(Modifier.height(4.dp))
                     DiagRow("HEALTH", "${diag.healthScore}%", Color(0xFF00E676))
@@ -316,7 +316,7 @@ fun JarvisMark85Screen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text("JARVIS", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("AI CORE v16", color = cyan, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                    Text("QUANTUM v27.4", color = cyan, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                 }
 
                 // Live Scrolling Code Overlay when building website
