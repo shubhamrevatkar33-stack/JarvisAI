@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">JARVIS AI</string>
+    <string name="developer_name">Shubham Revatkar</string>
+    <string name="startup_greeting">मैं जाग रहा हूँ</string>
+    <string name="accessibility_service_description">JARVIS AI ko YouTube, WhatsApp, Instagram aur dusre mobile apps control karne ke liye Accessibility permission chahiye.</string>
+    <string name="overlay_channel_name">JARVIS Floating Core</string>
+</resources>
