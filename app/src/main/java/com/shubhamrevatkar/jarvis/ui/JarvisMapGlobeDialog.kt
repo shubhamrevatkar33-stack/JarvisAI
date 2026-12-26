@@ -173,7 +173,7 @@ fun JarvisMapGlobeDialog(
     }
 
     LaunchedEffect(Unit) {
-        val loc = JarvisLocationHelper.getLastLocation(ctx)
+        val loc = JarvisLocationHelper.fetchLiveLocation(ctx)
         if (loc != null) {
             gpsLat = loc.latitude
             gpsLon = loc.longitude
@@ -201,8 +201,13 @@ fun JarvisMapGlobeDialog(
         ptA = bestA ?: gps
         ptB = bestB
         if (ptA != null && ptB != null) {
-            val km = haversineKm(ptA!!.first, ptA!!.second, ptB!!.first, ptB!!.second)
-            routeInfo = "$fromPlace → $toPlace · Aerial: ${"%.1f".format(km)} km"
+            val road = fetchRoadDistanceAndTime(ptA!!, ptB!!)
+            if (road != null) {
+                routeInfo = "$fromPlace → $toPlace · Road: ${"%.1f".format(road.first)} km · ${road.second}"
+            } else {
+                val km = haversineKm(ptA!!.first, ptA!!.second, ptB!!.first, ptB!!.second)
+                routeInfo = "$fromPlace → $toPlace · Approx: ${"%.1f".format(km)} km (offline)"
+            }
         } else if (ptA != null) {
             routeInfo = "Live GPS: $gpsLabel (${"%.4f".format(ptA!!.first)}, ${"%.4f".format(ptA!!.second)})"
         }
@@ -823,7 +828,24 @@ private fun buildLeafletHtml(
     val aJs = if (ptA != null) "L.marker([${ptA.first}, ${ptA.second}]).addTo(map).bindPopup('${fromPlace.replace("'", "")}');" else ""
     val bJs = if (ptB != null) "L.marker([${ptB.first}, ${ptB.second}]).addTo(map).bindPopup('${toPlace.replace("'", "")}');" else ""
     val lineJs = if (ptA != null && ptB != null) {
-        "var ln = L.polyline([[${ptA.first}, ${ptA.second}], [${ptB.first}, ${ptB.second}]], {color:'#00e676', weight:4}).addTo(map); map.fitBounds(ln.getBounds(), {padding:[40,40]});"
+        """
+        fetch('https://router.project-osrm.org/route/v1/driving/${ptA.second},${ptA.first};${ptB.second},${ptB.first}?overview=full&geometries=geojson')
+          .then(function(r){ return r.json(); })
+          .then(function(d){
+            if (d && d.routes && d.routes.length > 0) {
+              var coords = d.routes[0].geometry.coordinates.map(function(c){ return [c[1], c[0]]; });
+              var road = L.polyline(coords, {color:'#00e676', weight:5, opacity:0.92}).addTo(map);
+              map.fitBounds(road.getBounds(), {padding:[40,40]});
+            } else {
+              var ln = L.polyline([[${ptA.first}, ${ptA.second}], [${ptB.first}, ${ptB.second}]], {color:'#00e5ff', weight:4, dashArray:'6,6'}).addTo(map);
+              map.fitBounds(ln.getBounds(), {padding:[40,40]});
+            }
+          })
+          .catch(function(){
+            var ln = L.polyline([[${ptA.first}, ${ptA.second}], [${ptB.first}, ${ptB.second}]], {color:'#00e5ff', weight:4, dashArray:'6,6'}).addTo(map);
+            map.fitBounds(ln.getBounds(), {padding:[40,40]});
+          });
+        """.trimIndent()
     } else ""
     return """
 <!DOCTYPE html>
@@ -846,4 +868,32 @@ private fun buildLeafletHtml(
 </body>
 </html>
 """.trimIndent()
+}
+
+
+private suspend fun fetchRoadDistanceAndTime(
+    a: Pair<Double, Double>,
+    b: Pair<Double, Double>
+): Pair<Double, String>? = withContext(Dispatchers.IO) {
+    try {
+        val client = OkHttpClient.Builder()
+            .connectTimeout(6, TimeUnit.SECONDS)
+            .readTimeout(8, TimeUnit.SECONDS)
+            .build()
+        val url = "https://router.project-osrm.org/route/v1/driving/${a.second},${a.first};${b.second},${b.first}?overview=false"
+        val req = Request.Builder().url(url).header("User-Agent", "JarvisLisaAI/27.5").build()
+        client.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) return@withContext null
+            val obj = org.json.JSONObject(resp.body?.string() ?: "{}")
+            val routes = obj.optJSONArray("routes") ?: return@withContext null
+            if (routes.length() == 0) return@withContext null
+            val r0 = routes.getJSONObject(0)
+            val km = r0.optDouble("distance", 0.0) / 1000.0
+            val mins = (r0.optDouble("duration", 0.0) / 60.0).toInt().coerceAtLeast(1)
+            val eta = if (mins >= 60) "${mins / 60}h ${mins % 60}m" else "$mins min"
+            if (km > 0.0) km to eta else null
+        }
+    } catch (_: Exception) {
+        null
+    }
 }

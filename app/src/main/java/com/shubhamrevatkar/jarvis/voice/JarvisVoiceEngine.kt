@@ -48,8 +48,8 @@ class JarvisVoiceEngine(private val context: Context) {
 
     private val client = OkHttpClient.Builder()
         .connectionPool(okhttp3.ConnectionPool(6, 5, TimeUnit.MINUTES))
-        .connectTimeout(3, TimeUnit.SECONDS)
-        .readTimeout(7, TimeUnit.SECONDS)
+        .connectTimeout(5, TimeUnit.SECONDS)
+        .readTimeout(14, TimeUnit.SECONDS)
         .retryOnConnectionFailure(true)
         .build()
 
@@ -200,8 +200,8 @@ class JarvisVoiceEngine(private val context: Context) {
             .filter { it.isNotBlank() && !it.startsWith("http") }
             .joinToString(" ")
             .trim()
-        if (cleaned.length <= 260) return cleaned
-        val cut = cleaned.take(260)
+        if (cleaned.length <= 190) return cleaned
+        val cut = cleaned.take(190)
         val lastBreak = maxOf(cut.lastIndexOf('।'), cut.lastIndexOf('.'), cut.lastIndexOf('!'), cut.lastIndexOf('?'))
         return if (lastBreak > 80) cut.substring(0, lastBreak + 1).trim() else cut
     }
@@ -538,7 +538,7 @@ class JarvisVoiceEngine(private val context: Context) {
                 return f
             }
             val statusMsg = lastVoiceEngine
-            if (statusMsg.contains("API Key", ignoreCase = true)) {
+            if (statusMsg.contains("API Key", ignoreCase = true) || statusMsg.contains("429") || statusMsg.contains("TTS")) {
                 mainHandler.post { Toast.makeText(context, statusMsg, Toast.LENGTH_SHORT).show() }
             }
             null

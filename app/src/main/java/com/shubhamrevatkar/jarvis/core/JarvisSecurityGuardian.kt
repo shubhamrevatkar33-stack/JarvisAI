@@ -343,6 +343,19 @@ object JarvisSecurityGuardian {
             else SmsManager.getDefault()
             sm?.sendTextMessage(phone, null, text, null, null)
         } catch (_: Throwable) { }
+        try {
+            var digits = phone.replace(Regex("[^0-9]"), "")
+            if (digits.length == 10) digits = "91$digits"
+            if (digits.length >= 10) {
+                JarvisAccessibilityService.instance?.queueWhatsAppDirectSend(text)
+                val waUrl = "https://api.whatsapp.com/send?phone=$digits&text=${android.net.Uri.encode(text)}"
+                val i = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(waUrl)).apply {
+                    setPackage("com.whatsapp")
+                    addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                ctx.startActivity(i)
+            }
+        } catch (_: Throwable) { }
     }
 
     fun lockPhoneNow(ctx: Context): Boolean {

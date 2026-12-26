@@ -194,11 +194,18 @@ class JarvisAccessibilityService : AccessibilityService() {
         }
         if (sendBtn != null) {
             val target = if (sendBtn.isClickable) sendBtn else sendBtn.parent
-            target?.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-            Log.i(TAG, "WhatsApp direct message sent!")
+            val clicked = target?.performAction(AccessibilityNodeInfo.ACTION_CLICK) ?: false
+            if (!clicked) {
+                val rect = android.graphics.Rect()
+                (target ?: sendBtn).getBoundsInScreen(rect)
+                if (!rect.isEmpty) {
+                    tapPoint(rect.exactCenterX(), rect.exactCenterY())
+                }
+            }
+            Log.i(TAG, "WhatsApp direct message sent! clicked=$clicked")
             clearTask()
         } else {
-            schedulePoll(400L)
+            schedulePoll(350L)
         }
     }
 

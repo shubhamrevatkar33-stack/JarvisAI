@@ -30,7 +30,7 @@ object JarvisPhotoStudio {
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(6, TimeUnit.SECONDS)
-        .readTimeout(28, TimeUnit.SECONDS)
+        .readTimeout(45, TimeUnit.SECONDS)
         .writeTimeout(15, TimeUnit.SECONDS)
         .build()
 
@@ -45,9 +45,9 @@ object JarvisPhotoStudio {
 
     private val imageModels = listOf(
         "gemini-2.5-flash-image",
-        "gemini-2.0-flash-preview-image-generation",
-        "gemini-2.0-flash-exp-image-generation",
-        "imagen-3.0-generate-002"
+        "gemini-3.1-flash-lite-image",
+        "gemini-nano-banana-2.1",
+        "gemini-3.1-flash-image"
     )
 
     fun generateOrEdit(
@@ -69,12 +69,7 @@ object JarvisPhotoStudio {
 
         for (model in imageModels) {
             try {
-                val res = if (model.startsWith("imagen-")) {
-                    if (inputBase64 != null) continue
-                    callImagenPredict(key, model, cleanPrompt)
-                } else {
-                    callGeminiImageContent(key, model, cleanPrompt, inputBase64)
-                }
+                val res = callGeminiImageContent(key, model, cleanPrompt, inputBase64)
                 if (res.first != null) {
                     val bmp = res.first!!
                     val saved = saveToGallery(ctx, bmp)

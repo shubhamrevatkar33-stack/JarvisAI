@@ -31,6 +31,8 @@ object JarvisFastRouter {
             "बोलो कि", "लिखो कि", "भेजो कि", "डालो कि", "मैसेज कि", "कि ",
             "message dalo ki", "message bhejo ki", "message likho ki", "msg dalo ki",
             "msg bhejo ki", "msg likho ki", "bolo ki", "likho ki", "bhejo ki", "dalo ki",
+            "message likho", "msg likho", "message dalo", "msg dalo", "message bhejo", "msg bhejo",
+            "मैसेज लिखो", "मेसेज लिखो", "मैसेज भेजो", "मैसेज डालो", "likho", "लिखो",
             " ki ", "saying that", "saying ", "that "
         )
         for (m in explicitMarkers) {
@@ -136,8 +138,11 @@ object JarvisFastRouter {
         }
 
         // 5. WhatsApp CLEAN message send (strips full command prefix!)
-        val isWaMsg = (l.contains("whatsapp") || l.contains("व्हाट्सएप") || l.contains("whats app")) &&
-            (l.contains("message") || l.contains("msg") || l.contains("मैसेज") || l.contains("मेसेज") || l.contains("bhej") || l.contains("भेज") || l.contains("dalo") || l.contains("डालो") || l.contains("likho") || l.contains("लिखो"))
+        val hasDirectMsgAction = (l.contains("message") || l.contains("msg") || l.contains("मैसेज") || l.contains("मेसेज") || l.contains("संदेश")) &&
+            (l.contains("bhej") || l.contains("भेज") || l.contains("dalo") || l.contains("डालो") || l.contains("likho") || l.contains("लिखो") || l.contains("send") || l.contains("karo") || l.contains("करो"))
+        val isWaMsg = ((l.contains("whatsapp") || l.contains("व्हाट्सएप") || l.contains("whats app")) &&
+            (l.contains("message") || l.contains("msg") || l.contains("मैसेज") || l.contains("मेसेज") || l.contains("bhej") || l.contains("भेज") || l.contains("dalo") || l.contains("डालो") || l.contains("likho") || l.contains("लिखो"))) ||
+            (hasDirectMsgAction && (l.contains(" ko ") || l.contains(" को ")))
         if (isWaMsg) {
             val recipient = JarvisV16Agent.extractRecipientName(clean)
             val msgBody = extractCleanMessageBody(clean, recipient)
