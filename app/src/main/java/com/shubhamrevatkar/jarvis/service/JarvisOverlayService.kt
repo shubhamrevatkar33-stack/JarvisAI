@@ -347,14 +347,15 @@ class JarvisOverlayService : Service() {
                                 clapGapQuietFrames++
                             }
 
-                            val clapCooldownOk = (now - lastClapTriggerMs) > 2200L
-                            // V27.4 Tuned Double-Clap DSP sweet-spot for real Android phone mics
-                            val isSharpClap = peak >= max(0.38, noiseFloor * 4.5) &&
-                                crestFactor >= 3.2 &&
-                                rms >= 0.035 && rms <= 0.48
+                            val clapCooldownOk = (now - lastClapTriggerMs) > 3500L
+                            // V27.6 Presentation-Safe Double-Clap DSP:
+                            // Rejects speech/taps/echoes — requires 2 sharp claps + 3 quiet decay frames!
+                            val isSharpClap = peak >= max(0.58, noiseFloor * 6.5) &&
+                                crestFactor >= 4.5 &&
+                                rms >= 0.04 && rms <= 0.38
                             if (JarvisSecurityGuardian.isClapWakeOn(this) && clapCooldownOk && !isSpeaking && isSharpClap) {
                                 val delta = now - lastClapMs
-                                if (lastClapMs > 0L && clapGapQuietFrames >= 1 && delta in 140L..850L) {
+                                if (lastClapMs > 0L && clapGapQuietFrames >= 3 && delta in 200L..680L) {
                                     lastClapMs = 0L
                                     clapGapQuietFrames = 0
                                     lastClapTriggerMs = now

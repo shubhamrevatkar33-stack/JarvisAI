@@ -27,8 +27,8 @@ class JarvisBrain(private val context: Context) {
 
     private val client = OkHttpClient.Builder()
         .connectionPool(okhttp3.ConnectionPool(5, 5, TimeUnit.MINUTES))
-        .connectTimeout(2500, TimeUnit.MILLISECONDS)
-        .readTimeout(4200, TimeUnit.MILLISECONDS)
+        .connectTimeout(2000, TimeUnit.MILLISECONDS)
+        .readTimeout(3500, TimeUnit.MILLISECONDS)
         .build()
 
     private val conversationHistory = ArrayDeque<JSONObject>()
@@ -239,9 +239,7 @@ class JarvisBrain(private val context: Context) {
         val preferred = JarvisPrefs.getDirectGeminiChatModel(context).trim()
         val defaultChain = listOf(
             "gemini-3.5-flash-lite",
-            "gemini-3.8-flash",
             "gemini-3.6-flash",
-            "gemini-4-hydrogen",
             "gemini-helium"
         )
         val models = (listOf(preferred) + defaultChain).filter { it.isNotBlank() }.distinct()

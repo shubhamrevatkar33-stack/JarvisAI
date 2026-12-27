@@ -48,8 +48,8 @@ class JarvisVoiceEngine(private val context: Context) {
 
     private val client = OkHttpClient.Builder()
         .connectionPool(okhttp3.ConnectionPool(6, 5, TimeUnit.MINUTES))
-        .connectTimeout(5, TimeUnit.SECONDS)
-        .readTimeout(14, TimeUnit.SECONDS)
+        .connectTimeout(3, TimeUnit.SECONDS)
+        .readTimeout(8, TimeUnit.SECONDS)
         .retryOnConnectionFailure(true)
         .build()
 
@@ -200,8 +200,8 @@ class JarvisVoiceEngine(private val context: Context) {
             .filter { it.isNotBlank() && !it.startsWith("http") }
             .joinToString(" ")
             .trim()
-        if (cleaned.length <= 190) return cleaned
-        val cut = cleaned.take(190)
+        if (cleaned.length <= 140) return cleaned
+        val cut = cleaned.take(140)
         val lastBreak = maxOf(cut.lastIndexOf('।'), cut.lastIndexOf('.'), cut.lastIndexOf('!'), cut.lastIndexOf('?'))
         return if (lastBreak > 80) cut.substring(0, lastBreak + 1).trim() else cut
     }
