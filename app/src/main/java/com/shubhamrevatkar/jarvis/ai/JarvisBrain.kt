@@ -237,11 +237,19 @@ class JarvisBrain(private val context: Context) {
         }
 
         val preferred = JarvisPrefs.getDirectGeminiChatModel(context).trim()
-        val defaultChain = listOf(
-            "gemini-3.5-flash-lite",
-            "gemini-3.6-flash",
-            "gemini-helium"
-        )
+        // V27.7 Gemini-Style Smart MoE Model Router:
+        // Heavy coding/planning/reasoning routes straight to gemini-helium;
+        // everyday voice commands route to ultra-fast gemini-3.5-flash-lite!
+        val needsDeepBrain = listOf(
+            "code", "coding", "website", "html", "css", "javascript", "kotlin", "python", "apk",
+            "debug", "error", "algorithm", "plan", "strategy", "architecture", "hack", "ethical",
+            "explain", "difference", "compare", "write script", "बनाओ", "कोड", "वेबसाइट", "समझाओ"
+        ).any { rawUserLower.contains(it) } || fullMessage.length > 360
+        val defaultChain = if (needsDeepBrain) {
+            listOf("gemini-helium", "gemini-3.6-flash", "gemini-3.5-flash-lite")
+        } else {
+            listOf("gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-helium")
+        }
         val models = (listOf(preferred) + defaultChain).filter { it.isNotBlank() }.distinct()
         val bodyObj = JSONObject().apply {
             put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", sysPrompt))))
