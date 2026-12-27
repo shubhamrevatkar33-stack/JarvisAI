@@ -244,7 +244,7 @@ class JarvisBrain(private val context: Context) {
             "code", "coding", "website", "html", "css", "javascript", "kotlin", "python", "apk",
             "debug", "error", "algorithm", "plan", "strategy", "architecture", "hack", "ethical",
             "explain", "difference", "compare", "write script", "बनाओ", "कोड", "वेबसाइट", "समझाओ"
-        ).any { rawUserLower.contains(it) } || fullMessage.length > 360
+        ).any { rawLower.contains(it) } || fullMessage.length > 360
         val defaultChain = if (needsDeepBrain) {
             listOf("gemini-helium", "gemini-3.6-flash", "gemini-3.5-flash-lite")
         } else {
@@ -350,7 +350,7 @@ class JarvisBrain(private val context: Context) {
         }
     }
 
-    private fun parseAgentResult(obj: JSONObject, rawUserLower: String = ""): JarvisAction {
+    private fun parseAgentResult(obj: JSONObject, rawLower: String = ""): JarvisAction {
         val intent = obj.optString("intent", "CHAT").uppercase()
         val reply = obj.optString("reply", "Ho gaya, boss.")
         return when (intent) {
@@ -371,7 +371,7 @@ class JarvisBrain(private val context: Context) {
             "BUSY_ON" -> JarvisAction.BusyMode(true, obj.optString("message", ""), reply)
             "BUSY_OFF" -> JarvisAction.BusyMode(false, "", reply)
             "CALL_CONTACT" -> {
-                val hasMsgCue = listOf("message", "msg", "sms", "text", "whatsapp", "wa ", "bhejo", "bhej", "likh", "bol do", "sandesh", "मैसेज", "संदेश", "भेजो", "भेज", "लिख", "व्हाट्सएप", "वाट्सएप", "टेक्स्ट").any { rawUserLower.contains(it) }
+                val hasMsgCue = listOf("message", "msg", "sms", "text", "whatsapp", "wa ", "bhejo", "bhej", "likh", "bol do", "sandesh", "मैसेज", "संदेश", "भेजो", "भेज", "लिख", "व्हाट्सएप", "वाट्सएप", "टेक्स्ट").any { rawLower.contains(it) }
                 if (hasMsgCue) {
                     val rec = JarvisContactHelper.toEnglishSearchName(obj.optString("recipient", ""))
                     JarvisAction.SendMessage("WHATSAPP", rec, obj.optString("message", "").ifBlank { "Hi, please call me." }, if (JarvisPrefs.isLisa(context)) "$rec को मैसेज भेज रही हूँ।" else "$rec को मैसेज भेज रहा हूँ।")
