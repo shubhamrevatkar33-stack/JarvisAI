@@ -319,43 +319,52 @@ class JarvisOverlayService : Service() {
                         if (read > 0) {
                             var sum = 0.0
                             var peak = 0.0
+                            var zeroCrossings = 0
+                            var prevSign = buf[0] >= 0
                             for (i in 0 until read) {
-                                val v = buf[i].toDouble() / 32768.0
+                                val s = buf[i]
+                                val v = s.toDouble() / 32768.0
                                 val av = abs(v)
                                 if (av > peak) peak = av
                                 sum += v * v
+                                val sign = s >= 0
+                                if (sign != prevSign) {
+                                    zeroCrossings++
+                                    prevSign = sign
+                                }
                             }
                             val rms = sqrt(sum / read)
                             val crestFactor = peak / (rms + 0.0005)
+                            val zcr = zeroCrossings.toDouble() / read
                             val now = System.currentTimeMillis()
 
-                            // Update ambient noise floor slowly only during quiet frames
-                            if (rms < noiseFloor * 2.5 && rms < 0.06) {
+                            // Update ambient noise floor slowly only during genuinely quiet frames
+                            if (rms < noiseFloor * 2.4 && rms < 0.055) {
                                 noiseFloor = (noiseFloor * 0.96) + (rms * 0.04)
                                 if (noiseFloor < 0.008) noiseFloor = 0.008
                             }
 
-                            // TRUE Double-Clap DSP Detector:
-                            // - Sharp transient impulse: high peak relative to rolling noise floor
-                            // - High crest factor (>= 4.0) rejects normal speech, TV, fan, and sustained bumps!
-                            // - Requires a QUIET decay frame between Clap 1 and Clap 2!
-                            if (lastClapMs > 0L && now - lastClapMs > 850L) {
+                            // V27.8 CLAP LOCK DSP:
+                            // - Uses Zero-Crossing Rate (zcr >= 0.08) to detect crisp high-frequency HAND CLAPS
+                            //   and reject ALL low-frequency thuds, bumps, footsteps, and random noise!
+                            // - No Thread.sleep() so 15-40ms real claps are NEVER dropped!
+                            if (lastClapMs > 0L && now - lastClapMs > 820L) {
                                 lastClapMs = 0L
                                 clapGapQuietFrames = 0
                             }
-                            if (lastClapMs > 0L && rms < max(0.055, noiseFloor * 2.6)) {
+                            if (lastClapMs > 0L && rms < max(0.085, noiseFloor * 3.0)) {
                                 clapGapQuietFrames++
                             }
 
-                            val clapCooldownOk = (now - lastClapTriggerMs) > 3500L
-                            // V27.6 Presentation-Safe Double-Clap DSP:
-                            // Rejects speech/taps/echoes — requires 2 sharp claps + 3 quiet decay frames!
-                            val isSharpClap = peak >= max(0.58, noiseFloor * 6.5) &&
-                                crestFactor >= 4.5 &&
-                                rms >= 0.04 && rms <= 0.38
-                            if (JarvisSecurityGuardian.isClapWakeOn(this) && clapCooldownOk && !isSpeaking && isSharpClap) {
+                            val clapCooldownOk = (now - lastClapTriggerMs) > 3000L
+                            val isTrueClap = peak >= max(0.42, noiseFloor * 5.0) &&
+                                crestFactor >= 3.3 &&
+                                zcr >= 0.08 &&
+                                rms >= 0.032 && rms <= 0.55
+
+                            if (JarvisSecurityGuardian.isClapWakeOn(this) && clapCooldownOk && !isSpeaking && isTrueClap) {
                                 val delta = now - lastClapMs
-                                if (lastClapMs > 0L && clapGapQuietFrames >= 3 && delta in 200L..680L) {
+                                if (lastClapMs > 0L && clapGapQuietFrames >= 1 && delta in 160L..760L) {
                                     lastClapMs = 0L
                                     clapGapQuietFrames = 0
                                     lastClapTriggerMs = now
@@ -378,23 +387,22 @@ class JarvisOverlayService : Service() {
                                     consecutiveVoiceFrames = 0
                                 }
                             } else {
-                                // Only trigger background SpeechRecognizer on sustained human-voice-level energy
-                                val voiceThreshold = max(0.105, noiseFloor * 4.0)
-                                if (rms > voiceThreshold && lastClapMs == 0L) {
+                                // Strict background voice gate: stops random TV/noise wake-ups completely!
+                                val voiceThreshold = max(0.18, noiseFloor * 6.5)
+                                if (rms > voiceThreshold && lastClapMs == 0L && zcr in 0.04..0.28) {
                                     consecutiveVoiceFrames++
-                                    if (consecutiveVoiceFrames >= 5) {
+                                    if (consecutiveVoiceFrames >= 8) {
                                         try { rec.stop() } catch (_: Throwable) {}
                                         try { rec.release() } catch (_: Throwable) {}
                                         recorder = null
                                         handler.post { startListening(silentBg = true) }
                                         break
                                     }
-                                } else if (rms < voiceThreshold * 0.75) {
+                                } else if (rms < voiceThreshold * 0.72) {
                                     consecutiveVoiceFrames = 0
                                 }
                             }
                         }
-                        Thread.sleep(25L)
                     }
                 } catch (_: Throwable) {
                     try { Thread.sleep(1000L) } catch (_: InterruptedException) { break }
